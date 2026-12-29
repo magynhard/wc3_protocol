@@ -1,22 +1,16 @@
-require "bundler/gem_tasks"
-require "rspec/core/rake_task"
+# frozen_string_literal: true
 
-require_relative 'lib/wc3_protocol'
-
-#
-# run default task to see tasks to build and publish gem
-#
-task :default do
-  system 'rake --tasks'
-end
-
-task :test do
-  system 'rspec'
-end
-
-task :playground do
-  g = Wc3Protocol::Broadcast.find_games
-  puts g.inspect
-end
+require 'bundler/gem_tasks'
+require 'rspec/core/rake_task'
 
 RSpec::Core::RakeTask.new(:spec)
+
+task default: :spec
+task test: :spec
+
+desc 'Validate RBS type signatures'
+task :rbs do
+  Bundler.with_unbundled_env do
+    sh('rbs', '-I', 'sig', 'validate')
+  end
+end

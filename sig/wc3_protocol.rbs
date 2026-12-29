@@ -1,0 +1,144 @@
+module Wc3Protocol
+  VERSION: String
+
+  def self.find_games: (
+    ?port: Integer,
+    ?version: String | Integer,
+    ?game_type: String | Symbol,
+    ?timeout: Numeric,
+    ?broadcast_address: String,
+    ?bind_address: String,
+    ?bind_port: Integer
+  ) -> Array[ServerInfo]
+
+  class Error < StandardError
+  end
+
+  class ParseError < Error
+  end
+
+  module Protocol
+    MAGIC_LAN: Integer
+    MAGIC_BATTLE_NET: Integer
+    DEFAULT_PORT: Integer
+    DEFAULT_BROADCAST_ADDRESS: String
+    DEFAULT_VERSION: String
+    DEFAULT_GAME_TYPE: String
+    DEFAULT_TIMEOUT: Float
+    UINT32_MAX: Integer
+
+    BYTE_MAGIC: Hash[String, String]
+    BYTE_OP_CODE: Hash[String, Symbol]
+    BYTE_GAME_TYPE: Hash[String, String]
+    GAME_TYPES: Hash[String, String]
+
+    def self.normalize_game_type: (String | Symbol game_type) -> String
+    def self.parse_version: (String | Integer version) -> Integer
+    def self.encode_stat_string: (String | Array[Integer] data) -> String
+    def self.decode_stat_string: (String | Array[Integer] data) -> String
+    def self.build_lan_game_query: (
+      ?version: String | Integer,
+      ?game_type: String | Symbol,
+      ?game_id: Integer
+    ) -> String
+  end
+
+  class Message
+    HEADER_SIZE: Integer
+    MIN_GAME_QUERY_SIZE: Integer
+    MIN_GAME_INFO_SIZE: Integer
+    GAME_INFO_TRAILER_SIZE: Integer
+    MIN_PLAYERS_CHANGED_SIZE: Integer
+    MIN_GAME_CANCELLED_SIZE: Integer
+    MIN_DECODED_STAT_SIZE: Integer
+    SHA1_BYTE_SIZE: Integer
+
+    attr_reader sender_address_family: String?
+    attr_reader sender_port: Integer?
+    attr_reader sender_hostname: String?
+    attr_reader sender_ip_address: String?
+    attr_reader raw_bytes: Array[Integer]
+    attr_reader raw_bytes_hex: Array[String]
+    attr_reader magic_byte: String?
+    attr_reader raw_magic_byte: String
+    attr_reader op_code: String
+    attr_reader op_code_name: Symbol?
+    attr_reader packet_size: Integer
+    attr_reader game_type: String?
+    attr_reader game_type_code: String?
+    attr_reader game_version: String?
+    attr_reader game_id: Integer?
+    attr_reader tick_counts_ms: Integer?
+    attr_reader game_settings: Integer?
+    attr_reader game_name: String?
+    attr_reader game_password: String?
+    attr_reader game_map_path: String?
+    attr_reader game_map_name: String?
+    attr_reader game_host_name: String?
+    attr_reader game_map_width: Integer?
+    attr_reader game_map_height: Integer?
+    attr_reader game_map_checksum: Integer?
+    attr_reader game_map_sha1: String?
+    attr_reader game_number_of_slots: Integer?
+    attr_reader game_flags: Integer?
+    attr_reader game_player_slots: Integer?
+    attr_reader game_non_computer_slots: Integer?
+    attr_reader game_computer_or_closed_slots: Integer?
+    attr_reader game_remaining_slots: Integer?
+    attr_reader game_filled_slots: Integer?
+    attr_reader game_uptime_seconds: Integer?
+    attr_reader game_port: Integer?
+
+    def initialize: (raw_msg: String, ?raw_sender_info: Array[untyped]?) -> void
+    def lan?: () -> bool
+    def battle_net?: () -> bool
+  end
+
+  class ServerInfo
+    attr_reader name: String
+    attr_reader taken_slots: Integer
+    attr_reader max_slots: Integer
+    attr_reader remaining_slots: Integer
+    attr_reader player_slots: Integer
+    attr_reader computer_or_closed_slots: Integer
+    attr_reader map_name: String
+    attr_reader map_path: String
+    attr_reader map_width: Integer
+    attr_reader map_height: Integer
+    attr_reader map_checksum: Integer
+    attr_reader map_sha1: String?
+    attr_reader host_name: String?
+    attr_reader game_id: Integer
+    attr_reader game_type: String?
+    attr_reader game_version: String
+    attr_reader game_flags: Integer
+    attr_reader game_settings: Integer
+    attr_reader uptime_seconds: Integer
+    attr_reader game_port: Integer
+    attr_reader remote_address: String?
+    attr_reader remote_port: Integer?
+
+    def initialize: (Message message) -> void
+    def to_h: () -> Hash[String, untyped]
+    def to_json: (*untyped args) -> String
+    def ==: (untyped other) -> bool
+    def eql?: (untyped other) -> bool
+    def hash: () -> Integer
+    def to_s: () -> String
+  end
+
+  class Broadcast
+    GAME_TYPE: Hash[String, String]
+    RECV_BUFFER_SIZE: Integer
+
+    def self.find_games: (
+      ?port: Integer,
+      ?version: String | Integer,
+      ?game_type: String | Symbol,
+      ?timeout: Numeric,
+      ?broadcast_address: String,
+      ?bind_address: String,
+      ?bind_port: Integer
+    ) -> Array[ServerInfo]
+  end
+end

@@ -3,7 +3,9 @@
 /Gemfile.lock
 /_yardoc/
 /coverage/
-/doc/
+/doc/*
+!/doc/_assets/
+!/doc/Warcraft III Game Packet Specs.pdf
 /pkg/
 /spec/reports/
 /tmp/
@@ -13,7 +15,6 @@
 
 # rspec failure tracking
 .rspec_status
-
 
 /playground
 /playground.rb
