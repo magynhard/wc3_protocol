@@ -6,7 +6,7 @@ require_relative 'support/mock_wc3_server'
 
 RSpec.describe Wc3Protocol do
   it 'has a valid version number' do
-    expect(Wc3Protocol::VERSION).to eq('0.1.0')
+    expect(Wc3Protocol::VERSION).to eq('0.2.0')
   end
 
   it 'defines ParseError under Error' do

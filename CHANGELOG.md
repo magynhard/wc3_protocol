@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- `Wc3Protocol::Protocol::DEFAULT_VERSIONS` (`1.27`..`1.36`) and `DEFAULT_GAME_TYPES` (`%w[TFT ROC]`) frozen constants.
+- Multi-version and multi-game-type support in `find_games`: `version:` accepts a single value, `Array`, bounded `Range` (`Integer` or `String`), or `:all` / `'all'`; `game_type:` accepts a single value, `Array`, or `:all` / `'all'`.
+
+### Changed
+
+- `Wc3Protocol.find_games` and `Wc3Protocol::Broadcast.find_games` now default to querying all `DEFAULT_GAME_TYPES` across `DEFAULT_VERSIONS` over a single UDP socket within one `timeout` window.
+- Response deduplication key now includes `game_version` (`[remote_address, game_port, game_id, game_type_code, game_version]`).
+
 ## [0.1.0] - 2026-12-29
 
 ### Added
@@ -59,4 +71,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial LAN UDP broadcast client and `0x30` game info parser.
 
+[0.2.0]: https://github.com/magynhard/wc3_protocol/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/magynhard/wc3_protocol/compare/4cde243...v0.1.0

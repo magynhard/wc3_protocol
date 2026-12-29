@@ -118,6 +118,107 @@ RSpec.describe Wc3Protocol::Broadcast do
     expect(fake_socket).to have_received(:close).once
   end
 
+  it 'discovers all default versions and game types on one socket when called without filters' do
+    hosted = {
+      ['W3XP', '1.27'] => Wc3TestPackets.build_game_info_packet(game_type_code: 'W3XP', version: 27, game_id: 1, game_name: 'TFT 1.27'),
+      ['WAR3', '1.29'] => Wc3TestPackets.build_game_info_packet(game_type_code: 'WAR3', version: 29, game_id: 1, game_name: 'ROC 1.29'),
+      ['W3XP', '1.31'] => Wc3TestPackets.build_game_info_packet(game_type_code: 'W3XP', version: 31, game_id: 1, game_name: 'TFT 1.31')
+    }
+    server = MockWc3Server.new(
+      respond: lambda do |data, _sender|
+        query = Wc3Protocol::Message.new(raw_msg: data)
+        hosted[[query.game_type_code, query.game_version]]
+      end
+    )
+
+    games = described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      timeout: 0.2
+    )
+
+    expect(server.received_packets.size).to eq(20)
+    expect(server.received_packets.map { |p| p[:data] }.uniq.size).to eq(20)
+    expect(games.map(&:name)).to contain_exactly('TFT 1.27', 'ROC 1.29', 'TFT 1.31')
+  ensure
+    server&.stop
+  end
+
+  it 'supports Array, Integer/String Range, and :all/"all" values with query deduplication' do
+    server = MockWc3Server.new(responses: [])
+
+    described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      version: ['1.27', '1.27a', 27],
+      game_type: ['TFT', :tft, 'W3XP'],
+      timeout: 0.05
+    )
+    expect(server.received_packets.map { |p| p[:data] }).to eq([
+      Wc3Protocol::Protocol.build_lan_game_query(version: '1.27', game_type: 'TFT')
+    ])
+
+    server.stop
+    server = MockWc3Server.new(responses: [])
+    described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      version: 27..29,
+      game_type: :all,
+      timeout: 0.05
+    )
+    expect(server.received_packets.size).to eq(6)
+
+    server.stop
+    server = MockWc3Server.new(responses: [])
+    described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      version: '1.27'..'1.29',
+      game_type: 'all',
+      timeout: 0.05
+    )
+    expect(server.received_packets.size).to eq(6)
+
+    server.stop
+    server = MockWc3Server.new(responses: [])
+    described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      version: :all,
+      game_type: 'ROC',
+      timeout: 0.05
+    )
+    expect(server.received_packets.size).to eq(Wc3Protocol::Protocol::DEFAULT_VERSIONS.size)
+  ensure
+    server&.stop
+  end
+
+  it 'keeps distinct game_version entries separate during response deduplication' do
+    v27 = Wc3TestPackets.build_game_info_packet(game_type_code: 'W3XP', version: 27, game_id: 1, game_name: 'Match 1.27', game_port: 6112)
+    v28 = Wc3TestPackets.build_game_info_packet(game_type_code: 'W3XP', version: 28, game_id: 1, game_name: 'Match 1.28', game_port: 6112)
+    server = MockWc3Server.new(responses: [v27, v28])
+
+    games = described_class.find_games(
+      port: server.port,
+      broadcast_address: '127.0.0.1',
+      bind_address: '127.0.0.1',
+      version: '1.27',
+      game_type: 'TFT',
+      timeout: 0.15
+    )
+
+    expect(games.map(&:name)).to eq(['Match 1.27', 'Match 1.28'])
+    expect(games.map(&:game_version)).to eq(%w[1.27 1.28])
+  ensure
+    server&.stop
+  end
+
   it 'validates arguments strictly' do
     expect { described_class.find_games(port: 0) }.to raise_error(ArgumentError)
     expect { described_class.find_games(port: 70_000) }.to raise_error(ArgumentError)
@@ -134,6 +235,15 @@ RSpec.describe Wc3Protocol::Broadcast do
     expect { described_class.find_games(bind_address: "127.0.0.1\n") }.to raise_error(ArgumentError)
     expect { described_class.find_games(bind_address: "127.0.0.1\t") }.to raise_error(ArgumentError)
     expect { described_class.find_games(game_type: 'INVALID') }.to raise_error(ArgumentError)
+    expect { described_class.find_games(game_type: []) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(game_type: :unknown) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(game_type: %w[TFT BAD]) }.to raise_error(ArgumentError)
     expect { described_class.find_games(version: 'bad') }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: []) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: 31..27) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: (27..)) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: (..31)) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: 27.0..28.0) }.to raise_error(ArgumentError)
+    expect { described_class.find_games(version: :unknown) }.to raise_error(ArgumentError)
   end
 end

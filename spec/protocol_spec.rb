@@ -12,6 +12,10 @@ RSpec.describe Wc3Protocol::Protocol do
       expect(described_class::GAME_TYPES).to be_frozen
       expect(described_class::BYTE_GAME_TYPE['WAR3']).to eq('Reign of Chaos')
       expect(described_class::BYTE_GAME_TYPE['W3XP']).to eq('The Frozen Throne')
+      expect(described_class::DEFAULT_VERSIONS).to be_frozen
+      expect(described_class::DEFAULT_VERSIONS).to eq(%w[1.27 1.28 1.29 1.30 1.31 1.32 1.33 1.34 1.35 1.36])
+      expect(described_class::DEFAULT_GAME_TYPES).to be_frozen
+      expect(described_class::DEFAULT_GAME_TYPES).to eq(%w[TFT ROC])
     end
 
     it 'maps low and LAN opcodes with zero-padded hex keys' do

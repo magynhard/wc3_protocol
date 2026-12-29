@@ -3,8 +3,8 @@ module Wc3Protocol
 
   def self.find_games: (
     ?port: Integer,
-    ?version: String | Integer,
-    ?game_type: String | Symbol,
+    ?version: String | Integer | Symbol | Array[String | Integer] | Range[Integer] | Range[String],
+    ?game_type: String | Symbol | Array[String | Symbol],
     ?timeout: Numeric,
     ?broadcast_address: String,
     ?bind_address: String,
@@ -23,7 +23,9 @@ module Wc3Protocol
     DEFAULT_PORT: Integer
     DEFAULT_BROADCAST_ADDRESS: String
     DEFAULT_VERSION: String
+    DEFAULT_VERSIONS: Array[String]
     DEFAULT_GAME_TYPE: String
+    DEFAULT_GAME_TYPES: Array[String]
     DEFAULT_TIMEOUT: Float
     UINT32_MAX: Integer
 
@@ -133,8 +135,8 @@ module Wc3Protocol
 
     def self.find_games: (
       ?port: Integer,
-      ?version: String | Integer,
-      ?game_type: String | Symbol,
+      ?version: String | Integer | Symbol | Array[String | Integer] | Range[Integer] | Range[String],
+      ?game_type: String | Symbol | Array[String | Symbol],
       ?timeout: Numeric,
       ?broadcast_address: String,
       ?bind_address: String,

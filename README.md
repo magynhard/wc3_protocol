@@ -52,17 +52,20 @@ gem install wc3_protocol
 ```ruby
 require 'wc3_protocol'
 
-# Convenience wrapper (delegates to Wc3Protocol::Broadcast.find_games)
-games = Wc3Protocol.find_games(
-  port: 6112,                          # target UDP port
-  version: '1.27',                     # e.g. '1.27', '1.27a', '1.27.1', or 27
-  game_type: 'TFT',                    # 'TFT', 'ROC', 'W3XP', or 'WAR3' (String/Symbol)
-  timeout: 1.0,                        # listen window in seconds
-  broadcast_address: '255.255.255.255', # subnet broadcast or unicast host IP
-  bind_address: '0.0.0.0',             # local interface address
-  bind_port: 0                         # ephemeral local port avoids EADDRINUSE with WC3
-)
+# Discovers all TFT and ROC games across versions 1.27..1.36 on a single socket
+games = Wc3Protocol.find_games
 # => [Wc3Protocol::ServerInfo, ...]
+
+# Filter to a single version/type, arrays, ranges, or :all
+games = Wc3Protocol.find_games(
+  port: 6112,                           # target UDP port
+  version: 27..31,                      # single ('1.27', '1.27a', 27), Array, Range, or :all
+  game_type: %w[TFT ROC],               # single ('TFT', 'ROC', 'W3XP', 'WAR3'), Array, or :all
+  timeout: 1.0,                         # single listen window in seconds
+  broadcast_address: '255.255.255.255', # subnet broadcast or unicast host IP
+  bind_address: '0.0.0.0',              # local interface address
+  bind_port: 0                          # ephemeral local port avoids EADDRINUSE with WC3
+)
 
 games.each do |g|
   puts '=================================================='
@@ -77,7 +80,7 @@ games.each do |g|
 end
 ```
 
-`Wc3Protocol::Broadcast.find_games(...)` accepts the exact same keyword arguments and automatically deduplicates repeated `0x30` responses by `[remote_address, game_port, game_id, game_type_code]` (keeping the latest snapshot). Using `bind_port: 0` avoids `Errno::EADDRINUSE` and receives direct replies to `0x2F`, though it will not receive unsolicited periodic broadcasts sent only to `255.255.255.255:6112`.
+`Wc3Protocol::Broadcast.find_games(...)` accepts the exact same keyword arguments, sends all deduplicated `(version, game_type)` `0x2F` queries over one UDP socket within a single `timeout` window, and deduplicates responses by `[remote_address, game_port, game_id, game_type_code, game_version]` (keeping the latest snapshot). Using `bind_port: 0` avoids `Errno::EADDRINUSE` and receives direct replies to `0x2F`, though it will not receive unsolicited periodic broadcasts sent only to `255.255.255.255:6112`.
 
 <a name="protocol"></a>
 ## Protocol & Message Helpers
